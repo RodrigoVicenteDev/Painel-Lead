@@ -1,0 +1,15 @@
+/node_modules
+/.next
+/out
+/build
+.env
+.env.local
+.env*.local
+*.log
+.DS_Store
+/scripts/tmp
+*.tsbuildinfo
+next-env.d.ts
+
+# gerado automaticamente pelo Next/Turbopack
+/AGENTS.md

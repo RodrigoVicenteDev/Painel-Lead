@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Painel Lead — Mock</title>
+<link rel="stylesheet" href="../app/globals.css" />
+<style>
+  /* Extras do mock — apenas tokens do design system, sem cores novas */
+  body { padding-bottom: 60px; }
+  .logo { cursor: pointer; }
+  .page { display: none; }
+  .page.active { display: block; }
+  .row-click { cursor: pointer; }
+
+  /* grid duas colunas (detalhe) */
+  .cols-2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 900px) { .cols-2 { grid-template-columns: 1fr; } }
+  .cols-detail { display: grid; grid-template-columns: 1fr 1.1fr; gap: 16px; align-items: start; }
+  @media (max-width: 960px) { .cols-detail { grid-template-columns: 1fr; } }
+
+  /* funil */
+  .funnel { display: flex; flex-direction: column; gap: 8px; }
+  .funnel-row { display: flex; align-items: center; gap: 10px; }
+  .funnel-row .lbl { width: 110px; font-size: 13px; color: var(--text-2); font-weight: 600; }
+  .funnel-bar { height: 22px; border-radius: var(--radius); background: var(--gradient); min-width: 24px; display: flex; align-items: center; justify-content: flex-end; padding-right: 8px; color: #fff; font-weight: 700; font-size: 12px; }
+  .funnel-row .cnt { width: 28px; text-align: right; font-weight: 700; color: var(--navy); }
+
+  /* timeline / histórico */
+  .timeline { list-style: none; margin: 0; padding: 0; position: relative; }
+  .timeline:before { content: ""; position: absolute; left: 9px; top: 6px; bottom: 6px; width: 2px; background: var(--divider); }
+  .tl-item { position: relative; padding: 0 0 16px 30px; }
+  .tl-item:last-child { padding-bottom: 0; }
+  .tl-dot { position: absolute; left: 2px; top: 3px; width: 16px; height: 16px; border-radius: 999px; background: var(--surface); border: 3px solid var(--blue); }
+  .tl-dot.wa { border-color: var(--ok); }
+  .tl-dot.mail { border-color: var(--purple); }
+  .tl-dot.edit { border-color: var(--warn); }
+  .tl-dot.call { border-color: var(--orange); }
+  .tl-head { display: flex; align-items: baseline; gap: 8px; }
+  .tl-head b { color: var(--text); font-size: 13px; }
+  .tl-time { color: var(--text-4); font-size: 11px; }
+  .tl-body { color: var(--text-3); font-size: 13px; margin-top: 2px; }
+
+  /* kanban */
+  .kanban { display: grid; grid-template-columns: repeat(5, minmax(200px, 1fr)); gap: 12px; overflow-x: auto; padding-bottom: 6px; }
+  .kan-col { background: var(--surface-alt); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px; }
+  .kan-col h4 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .3px; color: var(--navy); font-weight: 800; font-style: normal; display: flex; justify-content: space-between; }
+  .kan-col h4 span { color: var(--text-4); }
+  .kan-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 10px; margin-bottom: 8px; cursor: grab; }
+  .kan-card b { font-size: 13px; color: var(--navy); font-style: normal; display: block; }
+  .kan-card .meta { color: var(--text-4); font-size: 12px; margin-top: 2px; }
+
+  /* agenda */
+  .agenda-group { margin-bottom: 18px; }
+  .agenda-item { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--divider); }
+  .agenda-item:last-child { border-bottom: 0; }
+  .agenda-date { width: 54px; text-align: center; flex-shrink: 0; }
+  .agenda-date .d { font-size: 20px; font-weight: 800; color: var(--navy); line-height: 1; }
+  .agenda-date .m { font-size: 11px; color: var(--text-4); text-transform: uppercase; }
+  .agenda-main { flex: 1; }
+  .agenda-main b { color: var(--navy); font-style: normal; }
+  .agenda-actions { display: flex; gap: 6px; }
+
+  /* modal */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(11,35,120,.28); display: none; align-items: flex-start; justify-content: center; padding: 60px 16px; z-index: 50; overflow-y: auto; }
+  .modal-overlay.open { display: flex; }
+  .modal { width: 640px; max-width: 100%; }
+  .modal.wide { width: 820px; }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .modal-head h3 { font-size: 18px; }
+  .modal-foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+  .close-x { background: transparent; border: 0; font-size: 22px; color: var(--text-4); cursor: pointer; line-height: 1; }
+
+  /* diversos */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px,1fr)); gap: 12px; }
+  .pill-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { background: var(--neutral-bg); color: var(--neutral-fg); border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; }
+  .temp-hot { color: var(--danger-fg); font-weight: 700; }
+  .temp-warm { color: var(--warn-fg); font-weight: 700; }
+  .temp-cold { color: var(--info-fg); font-weight: 700; }
+  .tmpl-card .body { background: var(--surface-alt); border: 1px solid var(--divider); border-radius: var(--radius); padding: 10px 12px; font-size: 13px; color: var(--text-2); white-space: pre-wrap; margin-top: 8px; }
+  .var { background: var(--info-bg); color: var(--info-fg); border-radius: 4px; padding: 0 4px; font-weight: 700; }
+  .link-item { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--divider); }
+  .link-item:last-child { border-bottom: 0; }
+  .link-ico { width: 34px; height: 34px; border-radius: var(--radius); background: var(--info-bg); color: var(--info-fg); display: grid; place-items: center; font-weight: 800; flex-shrink: 0; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .seg button { background: var(--surface); border: 0; padding: 7px 14px; font-family: inherit; font-size: 13px; font-weight: 600; color: var(--text-3); cursor: pointer; }
+  .seg button.on { background: var(--navy); color: #fff; }
+  .dot-sep { color: var(--text-4); }
+  .back-link { font-size: 13px; color: var(--text-3); font-weight: 600; cursor: pointer; }
+  .back-link:hover { color: var(--navy); }
+  .map-row { display: grid; grid-template-columns: 1fr 24px 1fr; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .map-row .src { background: var(--surface-alt); border: 1px solid var(--divider); border-radius: var(--radius); padding: 8px 10px; font-size: 13px; font-weight: 600; color: var(--text-2); }
+  .map-row .arr { text-align: center; color: var(--text-4); }
+</style>
+</head>
+<body>
+
+<!-- ===== TOPBAR ===== -->
+<header class="topbar">
+  <div class="container topbar-inner">
+    <div class="logo-wrap">
+      <span class="logo" onclick="go('dashboard')">Painel<b>Lead</b></span>
+      <span class="logo-tag">Gestão de Leads</span>
+    </div>
+    <nav class="nav">
+      <a data-nav="dashboard" class="active" onclick="go('dashboard')">Dashboard</a>
+      <a data-nav="leads" onclick="go('leads')">Leads</a>
+      <a data-nav="agenda" onclick="go('agenda')">Agenda</a>
+      <a data-nav="templates" onclick="go('templates')">Templates</a>
+      <a data-nav="links" onclick="go('links')">Links</a>
+    </nav>
+    <div class="topbar-right">
+      <span>Transvias · SP</span>
+      <a class="user-chip">
+        <span class="user-avatar">RV</span>
+        Rodrigo
+      </a>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+
+<!-- ========================= DASHBOARD ========================= -->
+<section id="dashboard" class="page active">
+  <div class="page-head">
+    <h2>Dashboard</h2>
+    <div style="display:flex;gap:10px">
+      <button class="btn-outline" onclick="go('leads')">Ver leads</button>
+      <button class="btn" onclick="openModal('m-novo')">+ Novo lead</button>
+    </div>
+  </div>
+
+  <div class="kpi-row">
+    <div class="kpi"><small>Total de leads</small><strong>128</strong></div>
+    <div class="kpi" style="border-top-color:var(--danger)"><small>Leads quentes</small><strong>14</strong></div>
+    <div class="kpi" style="border-top-color:var(--orange)"><small>Retornos hoje</small><strong>5</strong></div>
+    <div class="kpi" style="border-top-color:var(--warn)"><small>Atrasados</small><strong>3</strong></div>
+    <div class="kpi" style="border-top-color:var(--ok)"><small>Ganhos no mês</small><strong>6</strong></div>
+    <div class="kpi"><small>Conversão</small><strong>11%</strong></div>
+  </div>
+
+  <div class="cols-2">
+    <!-- retornos de hoje -->
+    <div class="card">
+      <div class="page-head" style="margin:0 0 10px"><h3>Retornos de hoje</h3><span class="muted">01 dez</span></div>
+      <table class="tbl">
+        <thead><tr><th>Empresa</th><th>Motivo</th><th>Contato</th><th class="r">Ação</th></tr></thead>
+        <tbody>
+          <tr class="row-click" onclick="go('lead')"><td><b>Transvias Logística</b></td><td>Cobrar proposta enviada</td><td>Marcos Pereira</td><td class="r"><button class="btn-sm btn" onclick="event.stopPropagation();openModal('m-lembrete')">Tratar</button></td></tr>
+          <tr class="row-click" onclick="go('lead')"><td><b>Rodocarga SP</b></td><td>Retornar ligação</td><td>Ana Lima</td><td class="r"><button class="btn-sm btn">Tratar</button></td></tr>
+          <tr class="row-click" onclick="go('lead')"><td><b>Expresso Bandeirantes</b></td><td>Enviar vídeo de apresentação</td><td>Carlos Nunes</td><td class="r"><button class="btn-sm btn">Tratar</button></td></tr>
+          <tr class="row-click" onclick="go('lead')"><td><b>Veloz Transportes</b></td><td>Confirmar reunião</td><td>Patrícia Sá</td><td class="r"><button class="btn-sm btn">Tratar</button></td></tr>
+          <tr class="row-click" onclick="go('lead')"><td><b>Cargo Sul Distribuição</b></td><td>Reapresentar condições</td><td>Diego Alves</td><td class="r"><button class="btn-sm btn">Tratar</button></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- funil -->
+    <div class="card">
+      <div class="page-head" style="margin:0 0 12px"><h3>Funil de leads</h3></div>
+      <div class="funnel">
+        <div class="funnel-row"><span class="lbl">Novo</span><div class="funnel-bar" style="width:100%">62</div></div>
+        <div class="funnel-row"><span class="lbl">Em contato</span><div class="funnel-bar" style="width:62%">38</div></div>
+        <div class="funnel-row"><span class="lbl">Quente</span><div class="funnel-bar" style="width:38%">14</div></div>
+        <div class="funnel-row"><span class="lbl">Negociando</span><div class="funnel-bar" style="width:22%">8</div></div>
+        <div class="funnel-row"><span class="lbl">Ganho</span><div class="funnel-bar" style="width:16%">6</div></div>
+      </div>
+      <div class="gradient-line" style="margin:16px 0"></div>
+      <div class="page-head" style="margin:0 0 8px"><h3>Atividade recente</h3></div>
+      <ul class="timeline">
+        <li class="tl-item"><span class="tl-dot wa"></span><div class="tl-head"><b>Transvias Logística</b><span class="tl-time">há 1h</span></div><div class="tl-body">WhatsApp enviado — proposta comercial.</div></li>
+        <li class="tl-item"><span class="tl-dot edit"></span><div class="tl-head"><b>Rodocarga SP</b><span class="tl-time">há 3h</span></div><div class="tl-body">Contato alterado: João → <b>Ana Lima</b>.</div></li>
+        <li class="tl-item"><span class="tl-dot call"></span><div class="tl-head"><b>Veloz Transportes</b><span class="tl-time">ontem</span></div><div class="tl-body">Ligação — pediu para retornar quinta.</div></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ========================= LEADS ========================= -->
+<section id="leads" class="page">
+  <div class="page-head">
+    <h2>Leads</h2>
+    <div style="display:flex;gap:10px">
+      <button class="btn-outline" onclick="openModal('m-import')">Importar planilha</button>
+      <button class="btn" onclick="openModal('m-novo')">+ Novo lead</button>
+    </div>
+  </div>
+
+  <div class="filters-bar">
+    <div class="filters">
+      <input placeholder="Buscar empresa, CNPJ, contato…" style="min-width:240px" />
+      <select><option>Status: todos</option><option>Novo</option><option>Em contato</option><option>Quente</option><option>Negociando</option><option>Ganho</option><option>Perdido/Não</option></select>
+      <select><option>Temperatura: todas</option><option>Quente</option><option>Morno</option><option>Frio</option></select>
+      <select><option>Cidade: todas</option><option>São Paulo</option><option>Guarulhos</option><option>Campinas</option><option>Osasco</option></select>
+    </div>
+    <div class="seg">
+      <button class="on" onclick="setLeadView('tbl',this)">Lista</button>
+      <button onclick="setLeadView('kan',this)">Kanban</button>
+    </div>
+  </div>
+
+  <!-- vista lista -->
+  <div id="leads-tbl" class="card" style="padding:0;overflow:hidden">
+    <table class="tbl">
+      <thead><tr><th>Empresa</th><th>Contato</th><th>Cidade/UF</th><th>Telefone</th><th>Status</th><th>Temp.</th><th>Próx. retorno</th><th>Último contato</th></tr></thead>
+      <tbody>
+        <tr class="row-click" onclick="go('lead')"><td><b>Transvias Logística</b><div class="muted">CNPJ 12.345.678/0001-90</div></td><td>Marcos Pereira</td><td>São Paulo/SP</td><td>(11) 98888-1001</td><td><span class="badge badge-danger">Quente</span></td><td><span class="temp-hot">🔥</span></td><td>01/dez</td><td>há 1h</td></tr>
+        <tr class="row-click" onclick="go('lead')"><td><b>Rodocarga SP</b><div class="muted">CNPJ 23.456.789/0001-01</div></td><td>Ana Lima</td><td>Guarulhos/SP</td><td>(11) 97777-2002</td><td><span class="badge badge-info">Em contato</span></td><td><span class="temp-warm">●</span></td><td>01/dez</td><td>há 3h</td></tr>
+        <tr class="row-click" onclick="go('lead')"><td><b>Expresso Bandeirantes</b><div class="muted">CNPJ 34.567.890/0001-12</div></td><td>Carlos Nunes</td><td>Campinas/SP</td><td>(19) 96666-3003</td><td><span class="badge badge-info">Em contato</span></td><td><span class="temp-warm">●</span></td><td>01/dez</td><td>ontem</td></tr>
+        <tr class="row-click" onclick="go('lead')"><td><b>Veloz Transportes</b><div class="muted">CNPJ 45.678.901/0001-23</div></td><td>Patrícia Sá</td><td>Osasco/SP</td><td>(11) 95555-4004</td><td><span class="badge badge-warn">Negociando</span></td><td><span class="temp-hot">🔥</span></td><td>02/dez</td><td>ontem</td></tr>
+        <tr class="row-click" onclick="go('lead')"><td><b>Cargo Sul Distribuição</b><div class="muted">CNPJ 56.789.012/0001-34</div></td><td>Diego Alves</td><td>São Paulo/SP</td><td>(11) 94444-5005</td><td><span class="badge badge-danger">Quente</span></td><td><span class="temp-hot">🔥</span></td><td>03/dez</td><td>2 dias</td></tr>
+        <tr class="row-click" onclick="go('lead')"><td><b>TransPaulista Cargas</b><div class="muted">CNPJ 67.890.123/0001-45</div></td><td>Renata Dias</td><td>Campinas/SP</td><td>(19) 93333-6006</td><td><span class="badge badge-neutral">Novo</span></td><td><span class="temp-cold">●</span></td><td>—</td><td>—</td></tr>
+        <tr class="row-click" onclick="go('lead')"><td><b>Litoral Fretes</b><div class="muted">CNPJ 78.901.234/0001-56</div></td><td>Sérgio Mota</td><td>Santos/SP</td><td>(13) 92222-7007</td><td><span class="badge badge-neutral">Novo</span></td><td><span class="temp-cold">●</span></td><td>—</td><td>—</td></tr>
+        <tr class="row-click" onclick="go('lead')"><td><b>Rápido Oeste Log</b><div class="muted">CNPJ 89.012.345/0001-67</div></td><td>Beatriz Rocha</td><td>Osasco/SP</td><td>(11) 91111-8008</td><td><span class="badge badge-ok">Ganho</span></td><td><span class="temp-warm">●</span></td><td>—</td><td>5 dias</td></tr>
+        <tr class="row-click" onclick="go('lead')"><td><b>Delta Transportes</b><div class="muted">CNPJ 90.123.456/0001-78</div></td><td>Felipe Castro</td><td>São Paulo/SP</td><td>(11) 90000-9009</td><td><span class="badge badge-alert">Perdido/Não</span></td><td><span class="temp-cold">●</span></td><td>—</td><td>8 dias</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- vista kanban -->
+  <div id="leads-kan" style="display:none">
+    <div class="kanban">
+      <div class="kan-col"><h4>Novo <span>62</span></h4>
+        <div class="kan-card" onclick="go('lead')"><b>TransPaulista Cargas</b><div class="meta">Campinas/SP · Renata Dias</div></div>
+        <div class="kan-card" onclick="go('lead')"><b>Litoral Fretes</b><div class="meta">Santos/SP · Sérgio Mota</div></div>
+      </div>
+      <div class="kan-col"><h4>Em contato <span>38</span></h4>
+        <div class="kan-card" onclick="go('lead')"><b>Rodocarga SP</b><div class="meta">Guarulhos/SP · Ana Lima</div></div>
+        <div class="kan-card" onclick="go('lead')"><b>Expresso Bandeirantes</b><div class="meta">Campinas/SP · Carlos Nunes</div></div>
+      </div>
+      <div class="kan-col"><h4>Quente <span>14</span></h4>
+        <div class="kan-card" onclick="go('lead')"><b>Transvias Logística</b><div class="meta">São Paulo/SP · Marcos Pereira</div></div>
+        <div class="kan-card" onclick="go('lead')"><b>Cargo Sul Distribuição</b><div class="meta">São Paulo/SP · Diego Alves</div></div>
+      </div>
+      <div class="kan-col"><h4>Negociando <span>8</span></h4>
+        <div class="kan-card" onclick="go('lead')"><b>Veloz Transportes</b><div class="meta">Osasco/SP · Patrícia Sá</div></div>
+      </div>
+      <div class="kan-col"><h4>Ganho <span>6</span></h4>
+        <div class="kan-card" onclick="go('lead')"><b>Rápido Oeste Log</b><div class="meta">Osasco/SP · Beatriz Rocha</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========================= LEAD (DETALHE) ========================= -->
+<section id="lead" class="page">
+  <div class="page-head" style="margin-bottom:8px">
+    <span class="back-link" onclick="go('leads')">← Voltar para Leads</span>
+  </div>
+  <div class="card" style="margin-bottom:16px">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap">
+      <div>
+        <h2 style="font-size:24px">OSTEL<span style="color:var(--orange)">.</span> <span class="muted" style="font-style:normal">OSTEL Transportes Ltda</span></h2>
+        <div class="pill-row" style="margin-top:8px">
+          <span class="badge badge-danger">Quente</span>
+          <span class="chip">🔥 Temperatura quente</span>
+          <span class="chip">Origem: planilha Transvias SP</span>
+          <span class="chip">Porte: Micro empresa</span>
+          <span class="badge badge-ok">Receita: Ativa</span>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn-outline btn-sm" onclick="openModal('m-template-use')">Usar template</button>
+        <button class="btn-outline btn-sm" onclick="openModal('m-lembrete')">+ Lembrete</button>
+        <button class="btn btn-sm" onclick="openModal('m-interacao')">+ Registrar contato</button>
+        <button class="btn-ghost" onclick="openModal('m-arquivar')">Arquivar / Não</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="cols-detail">
+    <!-- dados cadastrais -->
+    <div class="stack">
+      <div class="card">
+        <div class="page-head" style="margin:0 0 12px"><h3>Dados do lead</h3><button class="btn-ghost" onclick="openModal('m-editar')">Editar</button></div>
+        <div class="form-grid">
+          <label class="field">Empresa (nome fantasia)<input value="OSTEL" readonly /></label>
+          <label class="field">Razão social<input value="OSTEL TRANSPORTES LTDA" readonly /></label>
+          <label class="field">CNPJ<input value="04.560.557/0001-38" readonly /></label>
+          <label class="field">Contato<input value="" placeholder="— a preencher —" readonly /></label>
+          <label class="field">E-mail<input value="ostel@ostel.com.br" readonly /></label>
+          <label class="field">Telefone<input value="(11) 2954-5000" readonly /></label>
+          <label class="field">WhatsApp<input value="+55 11 98720-0032" readonly /></label>
+          <label class="field">Cidade/UF<input value="São Paulo/SP" readonly /></label>
+          <label class="field">Site<input value="ostel.com.br" readonly /></label>
+          <label class="field">Porte<input value="Micro empresa" readonly /></label>
+          <label class="field">Situação<input value="Ativa" readonly /></label>
+          <label class="field">CNAE<input value="Transporte rodoviário de carga" readonly /></label>
+        </div>
+        <label class="field" style="margin-top:12px">Observações<textarea rows="2" readonly placeholder="Anotações…"></textarea></label>
+      </div>
+
+      <div class="card">
+        <div class="page-head" style="margin:0 0 10px"><h3>Próximos lembretes</h3></div>
+        <div class="agenda-item" style="padding-top:0">
+          <div class="agenda-date"><div class="d">01</div><div class="m">dez</div></div>
+          <div class="agenda-main"><b>Cobrar proposta enviada</b><div class="muted">Enviada em 28/nov · sem resposta</div></div>
+          <div class="agenda-actions"><button class="btn-sm btn">Concluir</button><button class="btn-sm btn-ghost">Adiar</button></div>
+        </div>
+        <div class="agenda-item">
+          <div class="agenda-date"><div class="d">05</div><div class="m">dez</div></div>
+          <div class="agenda-main"><b>Ligar para fechar reunião</b></div>
+          <div class="agenda-actions"><button class="btn-sm btn-ghost">Adiar</button></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- histórico de tratamento -->
+    <div class="card">
+      <div class="page-head" style="margin:0 0 14px"><h3>Histórico de tratamento</h3><button class="btn btn-sm" onclick="openModal('m-interacao')">+ Registrar</button></div>
+      <ul class="timeline">
+        <li class="tl-item"><span class="tl-dot wa"></span><div class="tl-head"><b>WhatsApp</b><span class="tl-time">01/dez 09:12</span></div><div class="tl-body">Enviada proposta comercial em PDF. Aguardando retorno.</div></li>
+        <li class="tl-item"><span class="tl-dot edit"></span><div class="tl-head"><b>Alteração de cadastro</b><span class="tl-time">28/nov 16:40</span></div><div class="tl-body">Contato alterado: <b>Recepção</b> → <b>Marcos Pereira</b> (a atendente indicou o gerente de frota).</div></li>
+        <li class="tl-item"><span class="tl-dot call"></span><div class="tl-head"><b>Ligação</b><span class="tl-time">28/nov 11:05</span></div><div class="tl-body">Falei com a recepção, pediram para falar com o Marcos. Retornar à tarde.</div></li>
+        <li class="tl-item"><span class="tl-dot mail"></span><div class="tl-head"><b>E-mail</b><span class="tl-time">25/nov 14:20</span></div><div class="tl-body">Enviado e-mail de apresentação + link do vídeo institucional.</div></li>
+        <li class="tl-item"><span class="tl-dot"></span><div class="tl-head"><b>Lead criado</b><span class="tl-time">24/nov</span></div><div class="tl-body">Importado da planilha <i>transportadoras_transvias_SP_enriquecido.xlsx</i>.</div></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ========================= AGENDA ========================= -->
+<section id="agenda" class="page">
+  <div class="page-head"><h2>Agenda</h2><button class="btn" onclick="openModal('m-lembrete')">+ Novo lembrete</button></div>
+
+  <div class="card">
+    <div class="agenda-group">
+      <div class="page-head" style="margin:0 0 6px"><h3 style="color:var(--danger-fg)">Atrasados (3)</h3></div>
+      <div class="agenda-item">
+        <div class="agenda-date"><div class="d">27</div><div class="m">nov</div></div>
+        <div class="agenda-main"><b>Delta Transportes</b> · Reenviar condições <span class="badge badge-danger" style="margin-left:6px">4 dias atrás</span><div class="muted">Felipe Castro · (11) 90000-9009</div></div>
+        <div class="agenda-actions"><button class="btn-sm btn" onclick="go('lead')">Abrir</button><button class="btn-sm btn-ghost">Concluir</button></div>
+      </div>
+      <div class="agenda-item">
+        <div class="agenda-date"><div class="d">29</div><div class="m">nov</div></div>
+        <div class="agenda-main"><b>Litoral Fretes</b> · Primeira ligação <span class="badge badge-warn" style="margin-left:6px">2 dias atrás</span><div class="muted">Sérgio Mota · (13) 92222-7007</div></div>
+        <div class="agenda-actions"><button class="btn-sm btn" onclick="go('lead')">Abrir</button><button class="btn-sm btn-ghost">Concluir</button></div>
+      </div>
+    </div>
+
+    <div class="agenda-group">
+      <div class="page-head" style="margin:0 0 6px"><h3 style="color:var(--orange)">Hoje (5)</h3></div>
+      <div class="agenda-item">
+        <div class="agenda-date"><div class="d">01</div><div class="m">dez</div></div>
+        <div class="agenda-main"><b>Transvias Logística</b> · Cobrar proposta enviada<div class="muted">Marcos Pereira · (11) 98888-1001</div></div>
+        <div class="agenda-actions"><button class="btn-sm btn" onclick="go('lead')">Abrir</button><button class="btn-sm btn-ghost">Concluir</button></div>
+      </div>
+      <div class="agenda-item">
+        <div class="agenda-date"><div class="d">01</div><div class="m">dez</div></div>
+        <div class="agenda-main"><b>Rodocarga SP</b> · Retornar ligação<div class="muted">Ana Lima · (11) 97777-2002</div></div>
+        <div class="agenda-actions"><button class="btn-sm btn" onclick="go('lead')">Abrir</button><button class="btn-sm btn-ghost">Concluir</button></div>
+      </div>
+    </div>
+
+    <div class="agenda-group" style="margin-bottom:0">
+      <div class="page-head" style="margin:0 0 6px"><h3>Próximos dias</h3></div>
+      <div class="agenda-item">
+        <div class="agenda-date"><div class="d">02</div><div class="m">dez</div></div>
+        <div class="agenda-main"><b>Veloz Transportes</b> · Confirmar reunião<div class="muted">Patrícia Sá · (11) 95555-4004</div></div>
+        <div class="agenda-actions"><button class="btn-sm btn" onclick="go('lead')">Abrir</button></div>
+      </div>
+      <div class="agenda-item">
+        <div class="agenda-date"><div class="d">03</div><div class="m">dez</div></div>
+        <div class="agenda-main"><b>Cargo Sul Distribuição</b> · Reapresentar condições<div class="muted">Diego Alves · (11) 94444-5005</div></div>
+        <div class="agenda-actions"><button class="btn-sm btn" onclick="go('lead')">Abrir</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========================= TEMPLATES ========================= -->
+<section id="templates" class="page">
+  <div class="page-head"><h2>Templates</h2><button class="btn" onclick="openModal('m-template-new')">+ Novo template</button></div>
+  <div class="filters"><div class="seg"><button class="on">Todos</button><button>WhatsApp</button><button>E-mail</button></div></div>
+
+  <div class="grid-2">
+    <div class="card tmpl-card">
+      <div style="display:flex;justify-content:space-between;align-items:center"><h3 style="font-size:15px">Primeira abordagem</h3><span class="badge badge-ok">WhatsApp</span></div>
+      <div class="body">Olá <span class="var">{{contato}}</span>, tudo bem? Aqui é o Rodrigo. Trabalho com soluções de frete para transportadoras como a <span class="var">{{empresa}}</span>. Posso te enviar uma apresentação rápida?</div>
+      <div style="margin-top:10px;display:flex;gap:8px"><button class="btn-sm btn-outline">Editar</button><button class="btn-sm btn-ghost">Duplicar</button></div>
+    </div>
+    <div class="card tmpl-card">
+      <div style="display:flex;justify-content:space-between;align-items:center"><h3 style="font-size:15px">Follow-up / cobrança</h3><span class="badge badge-ok">WhatsApp</span></div>
+      <div class="body">Oi <span class="var">{{contato}}</span>! Passando para saber se conseguiu ver a proposta que enviei para a <span class="var">{{empresa}}</span>. Fico à disposição para tirar qualquer dúvida. 🙂</div>
+      <div style="margin-top:10px;display:flex;gap:8px"><button class="btn-sm btn-outline">Editar</button><button class="btn-sm btn-ghost">Duplicar</button></div>
+    </div>
+    <div class="card tmpl-card">
+      <div style="display:flex;justify-content:space-between;align-items:center"><h3 style="font-size:15px">Apresentação por e-mail</h3><span class="badge badge-info">E-mail</span></div>
+      <div class="body">Assunto: Apresentação — parceria em fretes
+
+Prezado(a) <span class="var">{{contato}}</span>,
+Segue nossa apresentação institucional e o vídeo: <span class="var">{{link_video}}</span>.
+Atenciosamente, Rodrigo.</div>
+      <div style="margin-top:10px;display:flex;gap:8px"><button class="btn-sm btn-outline">Editar</button><button class="btn-sm btn-ghost">Duplicar</button></div>
+    </div>
+    <div class="card tmpl-card">
+      <div style="display:flex;justify-content:space-between;align-items:center"><h3 style="font-size:15px">Reativação (sem resposta)</h3><span class="badge badge-info">E-mail</span></div>
+      <div class="body">Assunto: Ainda faz sentido conversarmos?
+
+Olá <span class="var">{{contato}}</span>, não tive retorno sobre a <span class="var">{{empresa}}</span>. Se preferir, me diga o melhor momento para falarmos.</div>
+      <div style="margin-top:10px;display:flex;gap:8px"><button class="btn-sm btn-outline">Editar</button><button class="btn-sm btn-ghost">Duplicar</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ========================= LINKS ========================= -->
+<section id="links" class="page">
+  <div class="page-head"><h2>Links</h2><button class="btn" onclick="openModal('m-link-new')">+ Novo link</button></div>
+  <div class="filters"><div class="seg"><button class="on">Todos</button><button>Apresentação</button><button>Materiais</button><button>Vídeos</button></div></div>
+
+  <div class="card">
+    <div class="link-item"><div class="link-ico">▶</div><div style="flex:1"><b style="color:var(--navy)">Vídeo de apresentação institucional</b><div class="muted">youtube.com/watch?v=xxxx · Vídeos</div></div><span class="badge badge-neutral">Vídeos</span><button class="btn-sm btn-ghost">Copiar</button></div>
+    <div class="link-item"><div class="link-ico">▶</div><div style="flex:1"><b style="color:var(--navy)">Case de sucesso — redução de custo de frete</b><div class="muted">youtube.com/watch?v=yyyy · Vídeos</div></div><span class="badge badge-neutral">Vídeos</span><button class="btn-sm btn-ghost">Copiar</button></div>
+    <div class="link-item"><div class="link-ico" style="background:var(--alert-bg);color:var(--alert-fg)">PDF</div><div style="flex:1"><b style="color:var(--navy)">Apresentação comercial (PDF)</b><div class="muted">drive.google.com/… · Apresentação</div></div><span class="badge badge-info">Apresentação</span><button class="btn-sm btn-ghost">Copiar</button></div>
+    <div class="link-item"><div class="link-ico" style="background:var(--ok-bg);color:var(--ok-fg)">≡</div><div style="flex:1"><b style="color:var(--navy)">Tabela de preços / simulador</b><div class="muted">docs.google.com/… · Materiais</div></div><span class="badge badge-ok">Materiais</span><button class="btn-sm btn-ghost">Copiar</button></div>
+  </div>
+</section>
+
+</main>
+
+<!-- ========================= MODAIS ========================= -->
+
+<!-- novo lead -->
+<div class="modal-overlay" id="m-novo">
+  <div class="modal card">
+    <div class="modal-head"><h3>Novo lead<span style="color:var(--orange)">.</span></h3><button class="close-x" onclick="closeModal('m-novo')">×</button></div>
+    <div class="form-grid">
+      <label class="field">Empresa<input placeholder="Razão social / nome fantasia" /></label>
+      <label class="field">CNPJ<input placeholder="00.000.000/0000-00" /></label>
+      <label class="field">Contato<input placeholder="Nome do responsável" /></label>
+      <label class="field">Cargo<input placeholder="Ex: gerente de frota" /></label>
+      <label class="field">E-mail<input placeholder="email@empresa.com.br" /></label>
+      <label class="field">Telefone / WhatsApp<input placeholder="(11) 90000-0000" /></label>
+      <label class="field">Cidade/UF<input placeholder="São Paulo/SP" /></label>
+      <label class="field">Origem<input value="Manual" /></label>
+    </div>
+    <label class="field" style="margin-top:12px">Observações<textarea rows="2" placeholder="Anotações iniciais…"></textarea></label>
+    <div class="modal-foot"><button class="btn-ghost" onclick="closeModal('m-novo')">Cancelar</button><button class="btn" onclick="closeModal('m-novo')">Salvar lead</button></div>
+  </div>
+</div>
+
+<!-- importar planilha -->
+<div class="modal-overlay" id="m-import">
+  <div class="modal wide card">
+    <div class="modal-head"><h3>Importar planilha<span style="color:var(--orange)">.</span></h3><button class="close-x" onclick="closeModal('m-import')">×</button></div>
+    <p class="muted" style="margin-top:0">Arquivo: <b>transportadoras_transvias_SP_enriquecido.xlsx</b> · aba "Transportadoras" · <b>509 linhas</b> detectadas · mapeie as colunas:</p>
+    <div style="max-height:320px;overflow-y:auto;padding-right:4px">
+    <div class="map-row"><div class="src">Nome</div><div class="arr">→</div><select><option>Empresa (nome fantasia)</option></select></div>
+    <div class="map-row"><div class="src">Razao Social (Receita)</div><div class="arr">→</div><select><option>Razão social</option></select></div>
+    <div class="map-row"><div class="src">CNPJ</div><div class="arr">→</div><select><option>CNPJ</option></select></div>
+    <div class="map-row"><div class="src">Telefone</div><div class="arr">→</div><select><option>Telefone</option></select></div>
+    <div class="map-row"><div class="src">WhatsApp</div><div class="arr">→</div><select><option>WhatsApp</option></select></div>
+    <div class="map-row"><div class="src">Email</div><div class="arr">→</div><select><option>E-mail</option></select></div>
+    <div class="map-row"><div class="src">Site</div><div class="arr">→</div><select><option>Site</option></select></div>
+    <div class="map-row"><div class="src">Cidade + Estado</div><div class="arr">→</div><select><option>Cidade/UF</option></select></div>
+    <div class="map-row"><div class="src">Endereço completo</div><div class="arr">→</div><select><option>Endereço</option></select></div>
+    <div class="map-row"><div class="src">Porte</div><div class="arr">→</div><select><option>Porte</option></select></div>
+    <div class="map-row"><div class="src">Situacao</div><div class="arr">→</div><select><option>Situação cadastral</option></select></div>
+    <div class="map-row"><div class="src">CNAE Principal</div><div class="arr">→</div><select><option>CNAE</option></select></div>
+    <div class="map-row"><div class="src">Perfil (link Transvias)</div><div class="arr">→</div><select><option>Link de origem</option></select></div>
+    <div class="map-row"><div class="src">IE · Capital Social · Data Abertura · Qtd Socios</div><div class="arr">→</div><select><option>Dados cadastrais (extra)</option><option>Ignorar</option></select></div>
+    </div>
+    <div style="background:var(--info-bg);color:var(--info-fg);border-radius:var(--radius);padding:10px 12px;font-size:13px;margin-top:10px">Duplicados por CNPJ serão ignorados. Sem coluna de contato na planilha — o campo <b>Contato</b> fica vazio para você preencher. ~278 linhas vêm só com dados básicos (sem Receita).</div>
+    <div style="background:var(--warn-bg);color:var(--warn-fg);border-radius:var(--radius);padding:10px 12px;font-size:13px;margin-top:8px">4 empresas estão <b>INAPTA/BAIXADA</b> na Receita — importar mesmo assim?</div>
+    <div class="modal-foot"><button class="btn-ghost" onclick="closeModal('m-import')">Cancelar</button><button class="btn-outline">Pré-visualizar</button><button class="btn" onclick="closeModal('m-import')">Importar 509 leads</button></div>
+  </div>
+</div>
+
+<!-- editar (contato/email -> histórico) -->
+<div class="modal-overlay" id="m-editar">
+  <div class="modal card">
+    <div class="modal-head"><h3>Editar lead<span style="color:var(--orange)">.</span></h3><button class="close-x" onclick="closeModal('m-editar')">×</button></div>
+    <div class="form-grid">
+      <label class="field">Contato<input value="Marcos Pereira" /></label>
+      <label class="field">E-mail<input value="marcos@transvias.com.br" /></label>
+      <label class="field">Telefone / WhatsApp<input value="(11) 98888-1001" /></label>
+      <label class="field">Status<select><option>Quente</option><option>Em contato</option><option>Negociando</option><option>Ganho</option><option>Perdido/Não</option></select></label>
+    </div>
+    <div style="background:var(--warn-bg);color:var(--warn-fg);border-radius:var(--radius);padding:10px 12px;font-size:13px;margin-top:12px">Alterações de contato/e-mail entram automaticamente no <b>histórico de tratamento</b>.</div>
+    <div class="modal-foot"><button class="btn-ghost" onclick="closeModal('m-editar')">Cancelar</button><button class="btn" onclick="closeModal('m-editar')">Salvar</button></div>
+  </div>
+</div>
+
+<!-- registrar interação -->
+<div class="modal-overlay" id="m-interacao">
+  <div class="modal card">
+    <div class="modal-head"><h3>Registrar contato<span style="color:var(--orange)">.</span></h3><button class="close-x" onclick="closeModal('m-interacao')">×</button></div>
+    <div class="grid-2">
+      <label class="field">Tipo<select><option>WhatsApp</option><option>Ligação</option><option>E-mail</option><option>Reunião</option><option>Nota</option></select></label>
+      <label class="field">Data<input type="date" value="2026-12-01" /></label>
+    </div>
+    <label class="field" style="margin-top:12px">Descrição<textarea rows="3" placeholder="O que foi conversado…"></textarea></label>
+    <label class="field" style="margin-top:12px">Agendar retorno? <input type="date" /></label>
+    <div class="modal-foot"><button class="btn-ghost" onclick="closeModal('m-interacao')">Cancelar</button><button class="btn" onclick="closeModal('m-interacao')">Salvar no histórico</button></div>
+  </div>
+</div>
+
+<!-- novo lembrete -->
+<div class="modal-overlay" id="m-lembrete">
+  <div class="modal card">
+    <div class="modal-head"><h3>Novo lembrete<span style="color:var(--orange)">.</span></h3><button class="close-x" onclick="closeModal('m-lembrete')">×</button></div>
+    <div class="grid-2">
+      <label class="field">Data<input type="date" value="2026-12-03" /></label>
+      <label class="field">Tipo<select><option>Retornar contato</option><option>Cobrar proposta</option><option>Reunião</option><option>Enviar material</option></select></label>
+    </div>
+    <label class="field" style="margin-top:12px">Observação<input placeholder="Ex: cobrar resposta da proposta" /></label>
+    <div class="modal-foot"><button class="btn-ghost" onclick="closeModal('m-lembrete')">Cancelar</button><button class="btn" onclick="closeModal('m-lembrete')">Agendar</button></div>
+  </div>
+</div>
+
+<!-- usar template -->
+<div class="modal-overlay" id="m-template-use">
+  <div class="modal card">
+    <div class="modal-head"><h3>Usar template<span style="color:var(--orange)">.</span></h3><button class="close-x" onclick="closeModal('m-template-use')">×</button></div>
+    <label class="field">Template<select><option>Primeira abordagem (WhatsApp)</option><option>Follow-up / cobrança (WhatsApp)</option><option>Apresentação por e-mail</option></select></label>
+    <div class="tmpl-card" style="margin-top:12px"><div class="body">Olá <b>Marcos Pereira</b>, tudo bem? Aqui é o Rodrigo. Trabalho com soluções de frete para transportadoras como a <b>Transvias Logística</b>. Posso te enviar uma apresentação rápida?</div></div>
+    <p class="muted" style="margin-top:8px">As variáveis já vêm preenchidas com os dados do lead.</p>
+    <div class="modal-foot"><button class="btn-ghost" onclick="closeModal('m-template-use')">Fechar</button><button class="btn-outline" onclick="closeModal('m-template-use')">Copiar texto</button><button class="btn" onclick="closeModal('m-template-use')">Abrir no WhatsApp</button></div>
+  </div>
+</div>
+
+<!-- novo template -->
+<div class="modal-overlay" id="m-template-new">
+  <div class="modal card">
+    <div class="modal-head"><h3>Novo template<span style="color:var(--orange)">.</span></h3><button class="close-x" onclick="closeModal('m-template-new')">×</button></div>
+    <div class="grid-2">
+      <label class="field">Título<input placeholder="Ex: Primeira abordagem" /></label>
+      <label class="field">Canal<select><option>WhatsApp</option><option>E-mail</option></select></label>
+    </div>
+    <label class="field" style="margin-top:12px">Conteúdo<textarea rows="4" placeholder="Use {{contato}}, {{empresa}}, {{link_video}}…"></textarea></label>
+    <div class="modal-foot"><button class="btn-ghost" onclick="closeModal('m-template-new')">Cancelar</button><button class="btn" onclick="closeModal('m-template-new')">Salvar template</button></div>
+  </div>
+</div>
+
+<!-- novo link -->
+<div class="modal-overlay" id="m-link-new">
+  <div class="modal card">
+    <div class="modal-head"><h3>Novo link<span style="color:var(--orange)">.</span></h3><button class="close-x" onclick="closeModal('m-link-new')">×</button></div>
+    <label class="field">Título<input placeholder="Ex: Vídeo de apresentação" /></label>
+    <label class="field" style="margin-top:12px">URL<input placeholder="https://…" /></label>
+    <label class="field" style="margin-top:12px">Categoria<select><option>Apresentação</option><option>Materiais</option><option>Vídeos</option></select></label>
+    <div class="modal-foot"><button class="btn-ghost" onclick="closeModal('m-link-new')">Cancelar</button><button class="btn" onclick="closeModal('m-link-new')">Salvar link</button></div>
+  </div>
+</div>
+
+<!-- arquivar / não -->
+<div class="modal-overlay" id="m-arquivar">
+  <div class="modal card">
+    <div class="modal-head"><h3>Arquivar lead<span style="color:var(--orange)">.</span></h3><button class="close-x" onclick="closeModal('m-arquivar')">×</button></div>
+    <p style="margin-top:0">O contato disse <b>não</b>? O lead sai das listas, mas o histórico é mantido (você não perde o aprendizado e evita recontatar sem querer).</p>
+    <label class="field">Motivo<select><option>Não tem interesse</option><option>Já tem fornecedor</option><option>Sem perfil / fora do público</option><option>Não consegui contato</option><option>Preço</option></select></label>
+    <label class="field" style="margin-top:12px">Observação<input placeholder="Detalhe se quiser" /></label>
+    <div class="modal-foot"><button class="btn-ghost" onclick="closeModal('m-arquivar')">Cancelar</button><button class="btn-outline" style="border-color:var(--danger);color:var(--danger-fg)" onclick="closeModal('m-arquivar')">Excluir definitivo</button><button class="btn-secondary" onclick="closeModal('m-arquivar')">Arquivar</button></div>
+  </div>
+</div>
+
+<script>
+  function go(id){
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    var navKey = (id==='lead') ? 'leads' : id;
+    document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('active', a.dataset.nav===navKey));
+    window.scrollTo(0,0);
+  }
+  function setLeadView(v, btn){
+    document.querySelectorAll('.seg button').forEach(b=>b.classList.remove('on'));
+    btn.classList.add('on');
+    document.getElementById('leads-tbl').style.display = v==='tbl' ? '' : 'none';
+    document.getElementById('leads-kan').style.display = v==='kan' ? '' : 'none';
+  }
+  function openModal(id){ document.getElementById(id).classList.add('open'); }
+  function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+  document.querySelectorAll('.modal-overlay').forEach(o=>o.addEventListener('click',e=>{ if(e.target===o) o.classList.remove('open'); }));
+</script>
+</body>
+</html>

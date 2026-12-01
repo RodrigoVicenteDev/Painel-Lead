@@ -1,6 +1,31 @@
 # Painel-Lead — contexto do projeto
 
-Projeto novo (começa do zero). Usa a identidade visual do design system **PainelLog**.
+Gerenciador de leads (CRM simples, single-user) para prospecção de transportadoras. Usa a identidade visual do design system **PainelLog**.
+
+## Stack e comandos (mesmo padrão do HTN.PainelLog em `C:\holtenioPainelLog`)
+- Next.js 16 (App Router, server actions) + React 19 + Drizzle ORM + `postgres.js` + Postgres local (banco `Lead`). Login JWT em cookie (`jose` + `bcryptjs`).
+- `npm run dev` — cria o banco se faltar, `drizzle-kit push`, seed e sobe o app em **http://localhost:3001** (porta 3001 para rodar junto do PainelLog na 3000).
+- `npm run db:setup` (só banco) · `npm run build` · `npm run typecheck`.
+- `npm run db:importar -- "arquivo.xlsx" --origem "Nome" [--ignorar-inativas] [--simular]` — importação pela linha de comando.
+- `.env.local` (fora do git): `DATABASE_URL`, `AUTH_SECRET`. Modelo em `.env.example`.
+- Usuário inicial: o seed cria `admin@lead.com` (senha em `scripts/seed.ts`) **só se a tabela `usuario` estiver vazia**; nome/e-mail/senha se trocam em `/perfil` (link no nome, no topo).
+
+## Estrutura
+- `lib/db/schema.ts` — tabelas `usuario`, `lead`, `interacao` (histórico), `lembrete` (agenda), `template`, `link`. Todas com RLS habilitado.
+- `lib/queries.ts` — leituras (lista/kanban/detalhe/agenda/quentes/dashboard). `lib/leads.ts` — status, rótulos, templates, links wa.me/mailto (seguro no cliente). `lib/format.ts` — datas no fuso America/Sao_Paulo, `parseValorBR`, telefones.
+- `lib/importar.ts` + `lib/importar-campos.ts` — importação de planilha (usada pela tela `/leads/importar` e pelo script CLI).
+- `app/(app)/` — telas autenticadas: dashboard, leads (lista + kanban), leads/[id], leads/importar, quentes, agenda, templates, links. Mutations em `actions.ts` de cada pasta; toda action chama `exigirSessao()`.
+- `app/lead.css` — componentes do app (timeline, kanban, agenda…), só com tokens do `globals.css`. Não editar `globals.css` (cópia do PainelLog).
+- `mock/index.html` — mock estático original (referência visual).
+
+## Regras de negócio
+- Funil (`lead.status`): novo → em_contato → quente → negociando → ganho; `perdido` = disse não (some das listas/agenda, histórico mantido, pode reabrir). "Quentes" = quente + negociando.
+- Histórico (`interacao`) é append-only. Gerado automaticamente: mudança de etapa, alteração de contato/cargo/e-mail/telefone/WhatsApp (valor antigo → novo), envio de template, conclusão de lembrete, importação.
+- Primeiro contato registrado (WhatsApp/ligação/e-mail/reunião) move de `novo` para `em_contato` sozinho e atualiza `ultimo_contato_em`.
+- Marcar perdido encerra os lembretes pendentes. `ganho_em` alimenta "ganhos no mês".
+- Próximo retorno = menor lembrete pendente (calculado, não armazenado).
+- Importação: deduplica por `perfil_url` (link Transvias, único) → CNPJ → nome+telefone. CNPJ **não** é único (a planilha repete CNPJ). Site com lixo de raspagem (`#m-more`) é descartado.
+- Base atual: 509 transportadoras de `transportadoras_transvias_SP_enriquecido.xlsx` (origem "Transvias SP"); planilha não tem coluna de pessoa de contato.
 
 ## Design system PainelLog
 - CSS oficial: `app/globals.css` (copiado de `C:\holtenioPainelLog\app\globals.css`; a origem está só na máquina do usuário). Importar no layout raiz (`app/layout.tsx`: `import "./globals.css"`).

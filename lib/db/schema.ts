@@ -11,7 +11,9 @@ import {
   index,
 } from "drizzle-orm/pg-core";
 
-// Etapas do funil. "perdido" = o contato disse não (sai das listas, mantém histórico).
+// Etapas do funil. Encerrados (saem das listas, mantêm histórico, podem ser reabertos):
+//   "perdido"     = falei com a empresa e disseram não
+//   "infrutifero" = não consegui contato (telefone errado, ninguém atende, sem contatos reais…)
 export const leadStatusEnum = pgEnum("lead_status", [
   "novo",
   "em_contato",
@@ -19,6 +21,7 @@ export const leadStatusEnum = pgEnum("lead_status", [
   "negociando",
   "ganho",
   "perdido",
+  "infrutifero",
 ]);
 
 export const interacaoTipoEnum = pgEnum("interacao_tipo", [
@@ -89,6 +92,7 @@ export const lead = pgTable(
     status: leadStatusEnum("status").notNull().default("novo"),
     potencial: numeric("potencial", { precision: 12, scale: 2 }), // valor estimado/mês
     observacoes: text("observacoes"),
+    // encerramento (perdido OU infrutífero): motivo e data
     motivoPerda: text("motivo_perda"),
     perdidoEm: timestamp("perdido_em", { withTimezone: true }),
     ganhoEm: timestamp("ganho_em", { withTimezone: true }),

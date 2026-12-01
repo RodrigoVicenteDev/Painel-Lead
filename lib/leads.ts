@@ -1,7 +1,7 @@
 // Constantes e helpers de domínio — seguro para usar no cliente e no servidor.
 import { digitos } from "./format";
 
-export const STATUS = ["novo", "em_contato", "quente", "negociando", "ganho", "perdido"] as const;
+export const STATUS = ["novo", "em_contato", "quente", "negociando", "ganho", "perdido", "infrutifero"] as const;
 export type Status = (typeof STATUS)[number];
 
 export const STATUS_LABEL: Record<Status, string> = {
@@ -11,6 +11,7 @@ export const STATUS_LABEL: Record<Status, string> = {
   negociando: "Negociando",
   ganho: "Ganho",
   perdido: "Perdido",
+  infrutifero: "Infrutífero",
 };
 
 export const STATUS_BADGE: Record<Status, string> = {
@@ -20,10 +21,18 @@ export const STATUS_BADGE: Record<Status, string> = {
   negociando: "badge-warn",
   ganho: "badge-ok",
   perdido: "badge-alert",
+  infrutifero: "badge-neutral",
 };
 
-/** Etapas que aparecem no funil/kanban (perdido fica fora). */
+/** Etapas que aparecem no funil/kanban (encerrados ficam fora). */
 export const FUNIL: Status[] = ["novo", "em_contato", "quente", "negociando", "ganho"];
+
+/** Encerrados: saem das listas/agenda, mantêm histórico, podem ser reabertos. */
+export const ENCERRADOS = ["perdido", "infrutifero"] as const satisfies readonly Status[];
+export type Encerrado = (typeof ENCERRADOS)[number];
+export function encerrado(s: Status): s is Encerrado {
+  return (ENCERRADOS as readonly string[]).includes(s);
+}
 
 export const TIPO_LABEL: Record<string, string> = {
   whatsapp: "WhatsApp",
@@ -51,14 +60,42 @@ export const TIPO_DOT: Record<string, string> = {
 /** Tipos que contam como "contato de verdade" (atualizam o último contato) */
 export const TIPOS_CONTATO = ["whatsapp", "ligacao", "email", "reuniao"] as const;
 
+/** Perdido: falei com a empresa e disseram não */
 export const MOTIVOS_PERDA = [
   "Não tem interesse",
   "Já tem fornecedor",
   "Sem perfil / fora do público",
-  "Não consegui contato",
   "Preço",
   "Outro",
 ];
+
+/** Infrutífero: não consegui contato */
+export const MOTIVOS_INFRUTIFERO = [
+  "Telefone não existe / errado",
+  "Ninguém atende / não retorna",
+  "WhatsApp sem resposta",
+  "E-mail inválido (volta)",
+  "Empresa fechou / inativa",
+  "Sem contatos reais",
+  "Outro",
+];
+
+export const ENCERRAMENTO: Record<Encerrado, { titulo: string; explica: string; motivos: string[] }> = {
+  perdido: { titulo: "Perdido", explica: "Falei com a empresa e disseram não.", motivos: MOTIVOS_PERDA },
+  infrutifero: {
+    titulo: "Infrutífero",
+    explica: "Não consegui contato: telefone errado, ninguém atende, sem contatos reais…",
+    motivos: MOTIVOS_INFRUTIFERO,
+  },
+};
+
+/** Filtro por canal de contato disponível */
+export const FILTRO_CANAL = [
+  ["whatsapp", "Com WhatsApp"],
+  ["email", "Com e-mail"],
+  ["ambos", "Com WhatsApp e e-mail"],
+  ["nenhum", "Sem WhatsApp nem e-mail"],
+] as const;
 
 export const MOTIVOS_LEMBRETE = [
   "Retornar contato",

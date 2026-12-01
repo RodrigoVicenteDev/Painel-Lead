@@ -2,11 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { and, asc, eq, ilike, ne, or, sql } from "drizzle-orm";
+import { and, asc, eq, ilike, notInArray, or, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { exigirSessao } from "@/lib/auth";
 import { addDias, hojeISO, parseValorBR } from "@/lib/format";
-import { STATUS, STATUS_LABEL, TIPOS_CONTATO, type Status } from "@/lib/leads";
+import { ENCERRADOS, encerrado, STATUS, STATUS_LABEL, TIPOS_CONTATO, type Status } from "@/lib/leads";
 import { escLike } from "@/lib/queries";
 
 const { lead, interacao, lembrete } = schema;
@@ -172,7 +172,8 @@ export async function atualizarLead(_p: Resultado, fd: FormData): Promise<Result
 export async function mudarStatus(leadId: string, novoStatus: Status): Promise<Resultado> {
   await exigirSessao();
   const id = uuid(leadId);
-  if (!(STATUS as readonly string[]).includes(novoStatus) || novoStatus === "perdido") {
+  // encerrar (perdido/infrutífero) só pelo modal, que exige motivo
+  if (!(STATUS as readonly string[]).includes(novoStatus) || encerrado(novoStatus)) {
     return { erro: "Etapa inválida." };
   }
   await db.transaction(async (tx) => {
@@ -184,7 +185,7 @@ export async function mudarStatus(leadId: string, novoStatus: Status): Promise<R
         status: novoStatus,
         atualizadoEm: new Date(),
         ganhoEm: novoStatus === "ganho" ? new Date() : null,
-        ...(l.status === "perdido" ? { motivoPerda: null, perdidoEm: null } : {}),
+        ...(encerrado(l.status) ? { motivoPerda: null, perdidoEm: null } : {}),
       })
       .where(eq(lead.id, id));
     await tx.insert(interacao).values({
@@ -197,9 +198,12 @@ export async function mudarStatus(leadId: string, novoStatus: Status): Promise<R
   return { ok: true };
 }
 
-export async function marcarPerdido(_p: Resultado, fd: FormData): Promise<Resultado> {
+/** Encerra o lead como "perdido" (disse não) ou "infrutifero" (não consegui contato). */
+export async function encerrarLead(_p: Resultado, fd: FormData): Promise<Resultado> {
   await exigirSessao();
   const id = uuid(fd.get("id"));
+  const tipo = String(fd.get("tipo") ?? "") as Status;
+  if (!encerrado(tipo)) return { erro: "Escolha: perdido ou infrutífero." };
   const motivo = txt(fd, "motivo");
   if (!motivo) return { erro: "Escolha o motivo." };
   const obs = txt(fd, "observacao");
@@ -209,7 +213,7 @@ export async function marcarPerdido(_p: Resultado, fd: FormData): Promise<Result
     if (!l) throw new Error("Lead não encontrado.");
     await tx
       .update(lead)
-      .set({ status: "perdido", motivoPerda: motivo, perdidoEm: new Date(), ganhoEm: null, atualizadoEm: new Date() })
+      .set({ status: tipo, motivoPerda: motivo, perdidoEm: new Date(), ganhoEm: null, atualizadoEm: new Date() })
       .where(eq(lead.id, id));
     const fechados = await tx
       .update(lembrete)
@@ -220,7 +224,7 @@ export async function marcarPerdido(_p: Resultado, fd: FormData): Promise<Result
       leadId: id,
       tipo: "status",
       descricao:
-        `Etapa: ${STATUS_LABEL[l.status]} → Perdido. Motivo: ${motivo}.` +
+        `Etapa: ${STATUS_LABEL[l.status]} → ${STATUS_LABEL[tipo]}. Motivo: ${motivo}.` +
         (obs ? `\n${obs}` : "") +
         (fechados.length ? `\n${fechados.length} lembrete(s) pendente(s) encerrado(s).` : ""),
     });
@@ -233,11 +237,19 @@ export async function reabrirLead(leadId: string): Promise<Resultado> {
   await exigirSessao();
   const id = uuid(leadId);
   await db.transaction(async (tx) => {
+    const [l] = await tx.select({ status: lead.status, ultimo: lead.ultimoContatoEm }).from(lead).where(eq(lead.id, id));
+    if (!l || !encerrado(l.status)) return;
+    // se já houve conversa volta para "em contato"; se nunca houve, para "novo"
+    const destino = l.ultimo ? ("em_contato" as const) : ("novo" as const);
     await tx
       .update(lead)
-      .set({ status: "em_contato", motivoPerda: null, perdidoEm: null, atualizadoEm: new Date() })
+      .set({ status: destino, motivoPerda: null, perdidoEm: null, atualizadoEm: new Date() })
       .where(eq(lead.id, id));
-    await tx.insert(interacao).values({ leadId: id, tipo: "status", descricao: "Lead reaberto: Perdido → Em contato." });
+    await tx.insert(interacao).values({
+      leadId: id,
+      tipo: "status",
+      descricao: `Lead reaberto: ${STATUS_LABEL[l.status]} → ${STATUS_LABEL[destino]}.`,
+    });
   });
   revalidar();
   return { ok: true };
@@ -372,7 +384,7 @@ export async function buscarLeads(q: string) {
   return db
     .select({ id: lead.id, nome: lead.nome, cidade: lead.cidade, contato: lead.contato })
     .from(lead)
-    .where(and(ne(lead.status, "perdido"), or(ilike(lead.nome, t), ilike(lead.razaoSocial, t), ilike(lead.cnpj, t))))
+    .where(and(notInArray(lead.status, [...ENCERRADOS]), or(ilike(lead.nome, t), ilike(lead.razaoSocial, t), ilike(lead.cnpj, t))))
     .orderBy(asc(lead.nome))
     .limit(10);
 }

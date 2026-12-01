@@ -23,7 +23,8 @@ Gerenciador de leads (CRM simples, single-user) para prospecção de transportad
 - `mock/index.html` — mock estático original (referência visual).
 
 ## Regras de negócio
-- Funil (`lead.status`): novo → em_contato → quente → negociando → ganho; `perdido` = disse não (some das listas/agenda, histórico mantido, pode reabrir). "Quentes" = quente + negociando.
+- Funil (`lead.status`): novo → em_contato → quente → negociando → ganho. Encerrados (`ENCERRADOS` em `lib/leads.ts`): `perdido` = falei e disseram não; `infrutifero` = não consegui contato. Encerrar só pelo modal "Encerrar lead" (exige motivo); somem das listas/kanban/agenda/busca, mantêm histórico, podem ser reabertos (volta para `novo` se nunca houve contato, senão `em_contato`). Conversão ignora infrutíferos. "Quentes" = quente + negociando.
+- Filtro "Contato" (`canal`): whatsapp / email / ambos / nenhum. Na base atual todo lead com WhatsApp também tem e-mail; 273 não têm nenhum dos dois.
 - Histórico (`interacao`) é append-only. Gerado automaticamente: mudança de etapa, alteração de contato/cargo/e-mail/telefone/WhatsApp (valor antigo → novo), envio de template, conclusão de lembrete, importação.
 - Primeiro contato registrado (WhatsApp/ligação/e-mail/reunião) move de `novo` para `em_contato` sozinho e atualiza `ultimo_contato_em`.
 - Marcar perdido encerra os lembretes pendentes. `ganho_em` alimenta "ganhos no mês".

@@ -8,6 +8,7 @@ import {
   isNull,
   isNotNull,
   inArray,
+  notInArray,
   lt,
   gte,
   desc,
@@ -18,7 +19,7 @@ import {
 } from "drizzle-orm";
 import { db, schema } from "./db";
 import { digitos, hojeISO } from "./format";
-import { FUNIL, STATUS, type Status } from "./leads";
+import { ENCERRADOS, FUNIL, STATUS, type Status } from "./leads";
 
 const { lead, lembrete, interacao } = schema;
 
@@ -66,12 +67,16 @@ const colunasLista = {
 
 export type FiltrosLead = {
   q?: string;
-  status?: string; // "" = ativos (sem perdidos) | "todos" | um status
+  status?: string; // "" = ativos (sem encerrados) | "todos" | "encerrados" | um status
   cidade?: string;
   porte?: string;
   cadastro?: string; // "receita" | "basico"
+  canal?: string; // "whatsapp" | "email" | "ambos" | "nenhum"
   ordem?: string; // "recentes" | "nome" | "retorno"
 };
+
+/** lead fora de perdido/infrutífero */
+const ativo = () => notInArray(lead.status, [...ENCERRADOS]);
 
 function condicoes(f: FiltrosLead, comStatus = true): SQL[] {
   const c: SQL[] = [];
@@ -96,10 +101,15 @@ function condicoes(f: FiltrosLead, comStatus = true): SQL[] {
   }
   if (comStatus) {
     if (f.status && (STATUS as readonly string[]).includes(f.status)) c.push(eq(lead.status, f.status as Status));
-    else if (f.status !== "todos") c.push(ne(lead.status, "perdido"));
+    else if (f.status === "encerrados") c.push(inArray(lead.status, [...ENCERRADOS]));
+    else if (f.status !== "todos") c.push(ativo());
   } else {
-    c.push(ne(lead.status, "perdido"));
+    c.push(ativo());
   }
+  if (f.canal === "whatsapp") c.push(isNotNull(lead.whatsapp));
+  else if (f.canal === "email") c.push(isNotNull(lead.email));
+  else if (f.canal === "ambos") c.push(isNotNull(lead.whatsapp), isNotNull(lead.email));
+  else if (f.canal === "nenhum") c.push(isNull(lead.whatsapp), isNull(lead.email));
   if (f.cidade === "_sem") c.push(isNull(lead.cidade));
   else if (f.cidade) c.push(eq(lead.cidade, f.cidade));
   if (f.porte === "_sem") c.push(isNull(lead.porte));
@@ -262,11 +272,12 @@ export async function dashboard() {
     atividade,
   ] = await Promise.all([
     n(),
-    n(ne(lead.status, "perdido")),
+    n(ativo()),
     n(inArray(lead.status, ["quente", "negociando"])),
     n(gte(lead.ganhoEm, new Date(inicioMes))),
     n(eq(lead.status, "ganho")),
-    n(ne(lead.status, "novo")),
+    // conversão: só leads com quem houve conversa (fora "novo" e "infrutífero")
+    n(notInArray(lead.status, ["novo", "infrutifero"])),
     n(
       and(
         inArray(lead.status, ["em_contato", "quente", "negociando"]),

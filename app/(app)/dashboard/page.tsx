@@ -56,7 +56,7 @@ export default async function DashboardPage() {
           <strong>{d.ganhosMes}</strong>
         </div>
         <div className="kpi">
-          <small title="Ganhos ÷ leads que já saíram de 'Novo'">Conversão</small>
+          <small title="Ganhos ÷ leads com quem houve conversa (fora 'Novo' e 'Infrutífero')">Conversão</small>
           <strong>{d.conversao}%</strong>
         </div>
       </div>
@@ -165,7 +165,8 @@ export default async function DashboardPage() {
               })}
             </div>
             <p className="muted" style={{ marginBottom: 0 }}>
-              Perdidos: <Link href="/leads?status=perdido">{d.status.perdido ?? 0}</Link>
+              Encerrados: <Link href="/leads?status=perdido">{d.status.perdido ?? 0} perdidos</Link> ·{" "}
+              <Link href="/leads?status=infrutifero">{d.status.infrutifero ?? 0} infrutíferos</Link>
             </p>
           </div>
 

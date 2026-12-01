@@ -12,7 +12,15 @@ type SP = Promise<Record<string, string | string[] | undefined>>;
 export default async function LeadsPage({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
   const p = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : "");
-  const f: FiltrosLead = { q: p("q"), status: p("status"), cidade: p("cidade"), porte: p("porte"), cadastro: p("cadastro"), ordem: p("ordem") };
+  const f: FiltrosLead = {
+    q: p("q"),
+    status: p("status"),
+    cidade: p("cidade"),
+    porte: p("porte"),
+    cadastro: p("cadastro"),
+    canal: p("canal"),
+    ordem: p("ordem"),
+  };
   const view = p("view") === "kanban" ? "kanban" : "lista";
   const pagina = Math.max(1, parseInt(p("pagina")) || 1);
 

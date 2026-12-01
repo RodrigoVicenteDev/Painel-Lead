@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRef } from "react";
-import { STATUS, STATUS_LABEL } from "@/lib/leads";
+import { FILTRO_CANAL, STATUS, STATUS_LABEL } from "@/lib/leads";
 
 type Opcao = { v: string; n: number };
 
@@ -19,7 +19,7 @@ export default function Filtros({
 }) {
   const form = useRef<HTMLFormElement>(null);
   const enviar = () => form.current?.requestSubmit();
-  const temFiltro = ["q", "status", "cidade", "porte", "cadastro"].some((k) => valores[k]);
+  const temFiltro = ["q", "status", "cidade", "porte", "cadastro", "canal"].some((k) => valores[k]);
 
   return (
     <form ref={form} method="get" action="/leads" className="filters">
@@ -28,7 +28,8 @@ export default function Filtros({
       {view === "lista" && (
         <select name="status" defaultValue={valores.status} onChange={enviar}>
           <option value="">Etapa: ativos</option>
-          <option value="todos">Etapa: todas (com perdidos)</option>
+          <option value="todos">Etapa: todas (com encerrados)</option>
+          <option value="encerrados">Encerrados (perdidos + infrutíferos)</option>
           {STATUS.map((s) => (
             <option key={s} value={s}>
               {STATUS_LABEL[s]}
@@ -58,6 +59,14 @@ export default function Filtros({
         <option value="">Cadastro: todos</option>
         <option value="receita">Enriquecido (Receita)</option>
         <option value="basico">Básico</option>
+      </select>
+      <select name="canal" defaultValue={valores.canal} onChange={enviar}>
+        <option value="">Contato: todos</option>
+        {FILTRO_CANAL.map(([v, r]) => (
+          <option key={v} value={v}>
+            {r}
+          </option>
+        ))}
       </select>
       {view === "lista" && (
         <select name="ordem" defaultValue={valores.ordem} onChange={enviar}>

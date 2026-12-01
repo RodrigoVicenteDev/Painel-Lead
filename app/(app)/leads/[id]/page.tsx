@@ -4,11 +4,11 @@ import { asc } from "drizzle-orm";
 import { exigirSessao } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
 import { brl, dataBr, dataHora, digitos, fone, tempoRelativo } from "@/lib/format";
-import { linkEmail, linkWhatsApp, TIPO_DOT, TIPO_LABEL } from "@/lib/leads";
+import { encerrado, linkEmail, linkWhatsApp, STATUS_LABEL, TIPO_DOT, TIPO_LABEL } from "@/lib/leads";
 import { obterLead } from "@/lib/queries";
 import NovoLembrete from "../../NovoLembrete";
 import { Situacao, StatusBadge } from "../../ui";
-import { EtapaSelect, PerdidoOuReabrir } from "./AcoesLead";
+import { EncerrarOuReabrir, EtapaSelect } from "./AcoesLead";
 import EditarLead from "./EditarLead";
 import LembretesLead from "./LembretesLead";
 import RegistrarContato from "./RegistrarContato";
@@ -37,6 +37,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
   ]);
   if (!dados) notFound();
   const { lead: l, historico, lembretes, mesmoCnpj } = dados;
+  const fechado = encerrado(l.status);
 
   const wa = linkWhatsApp(l.whatsapp);
   const primeiroTelefone = l.telefone?.split(/\s(?=\()/)[0] ?? null;
@@ -94,7 +95,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
           <div className="stack" style={{ alignItems: "flex-end", gap: 10 }}>
             <EtapaSelect leadId={l.id} status={l.status} />
             <div className="page-actions" style={{ justifyContent: "flex-end" }}>
-              {l.status !== "perdido" && (
+              {!fechado && (
                 <UsarTemplate
                   leadId={l.id}
                   whatsapp={l.whatsapp}
@@ -105,14 +106,15 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
                   links={links}
                 />
               )}
-              {l.status !== "perdido" && <NovoLembrete leadId={l.id} />}
-              <PerdidoOuReabrir leadId={l.id} status={l.status} nome={l.nome} />
+              {!fechado && <NovoLembrete leadId={l.id} />}
+              <EncerrarOuReabrir leadId={l.id} status={l.status} nome={l.nome} />
             </div>
           </div>
         </div>
-        {l.status === "perdido" && (
-          <div className="note note-danger mt-12">
-            Marcado como perdido em {dataBr(l.perdidoEm)} — motivo: <b>{l.motivoPerda ?? "não informado"}</b>.
+        {fechado && (
+          <div className={`note mt-12 ${l.status === "perdido" ? "note-danger" : "note-warn"}`}>
+            Encerrado como <b>{STATUS_LABEL[l.status].toLowerCase()}</b> em {dataBr(l.perdidoEm)} — motivo:{" "}
+            <b>{l.motivoPerda ?? "não informado"}</b>.
           </div>
         )}
       </div>
@@ -142,7 +144,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
           <div className="card">
             <div className="sec-title">
               <h3>Próximos retornos</h3>
-              {l.status !== "perdido" && <NovoLembrete leadId={l.id} rotulo="+ Agendar" classe="btn-ghost" />}
+              {!fechado && <NovoLembrete leadId={l.id} rotulo="+ Agendar" classe="btn-ghost" />}
             </div>
             <LembretesLead lembretes={lembretes} />
           </div>
@@ -194,7 +196,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
             <h3>Histórico de tratamento</h3>
             <span className="muted">{historico.length} registro{historico.length === 1 ? "" : "s"}</span>
           </div>
-          {l.status !== "perdido" && <RegistrarContato leadId={l.id} />}
+          {!fechado && <RegistrarContato leadId={l.id} />}
           <ul className="timeline">
             {historico.map((h) => (
               <li key={h.id} className="tl-item">

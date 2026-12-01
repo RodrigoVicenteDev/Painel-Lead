@@ -6,6 +6,10 @@ import { db, schema } from "@/lib/db";
 import { hojeISO } from "@/lib/format";
 import Nav from "./Nav";
 
+// Todas as telas autenticadas leem o banco e dependem do cookie de sessão:
+// nunca pré-renderizar no build (evita consultar o banco durante o `next build`).
+export const dynamic = "force-dynamic";
+
 async function sair() {
   "use server";
   await encerrarSessao();

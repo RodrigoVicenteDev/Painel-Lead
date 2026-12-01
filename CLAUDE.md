@@ -3,7 +3,9 @@
 Gerenciador de leads (CRM simples, single-user) para prospecção de transportadoras. Usa a identidade visual do design system **PainelLog**.
 
 ## Stack e comandos (mesmo padrão do HTN.PainelLog em `C:\holtenioPainelLog`)
-- Next.js 16 (App Router, server actions) + React 19 + Drizzle ORM + `postgres.js` + Postgres local (banco `Lead`). Login JWT em cookie (`jose` + `bcryptjs`).
+- Next.js 16 (App Router, server actions) + React 19 + Drizzle ORM + `postgres.js` + Postgres. Login JWT em cookie (`jose` + `bcryptjs`).
+- **Banco principal: Supabase, região São Paulo (`sa-east-1`)**, via Session pooler (`aws-0-sa-east-1.pooler.supabase.com:5432`, usuário `postgres.<ref>`). A conexão direta `db.<ref>.supabase.co` só tem IPv6 e não funciona na rede do usuário. Senha com caracteres especiais precisa ir URL-encoded no `.env.local` (`#` cru vira comentário no dotenv). O Postgres local (banco `Lead`) fica comentado no `.env.local` como alternativa.
+- Trocar o `DATABASE_URL` exige reiniciar o `next dev` (o client do banco fica em cache no `globalThis`).
 - `npm run dev` — cria o banco se faltar, `drizzle-kit push`, seed e sobe o app em **http://localhost:3001** (porta 3001 para rodar junto do PainelLog na 3000).
 - `npm run db:setup` (só banco) · `npm run build` · `npm run typecheck`.
 - `npm run db:importar -- "arquivo.xlsx" --origem "Nome" [--ignorar-inativas] [--simular]` — importação pela linha de comando.

@@ -143,12 +143,26 @@ export function renderTemplate(texto: string, dados: DadosTemplate): string {
     .replace(/[ \t]{2,}/g, " ");
 }
 
-/** Link wa.me com o texto já preenchido. Retorna null se não houver número. */
-export function linkWhatsApp(numero: string | null | undefined, texto?: string): string | null {
+/** Número no formato internacional só com dígitos (55 + DDD + número), ou null. */
+export function numeroWhatsApp(numero: string | null | undefined): string | null {
   let d = digitos(numero);
   if (!d) return null;
   if (d.length === 10 || d.length === 11) d = "55" + d;
+  return d;
+}
+
+/** Link wa.me com o texto já preenchido (abre o app no celular). Retorna null se não houver número. */
+export function linkWhatsApp(numero: string | null | undefined, texto?: string): string | null {
+  const d = numeroWhatsApp(numero);
+  if (!d) return null;
   return `https://wa.me/${d}${texto ? `?text=${encodeURIComponent(texto)}` : ""}`;
+}
+
+/** Link direto do WhatsApp Web (sem a página intermediária do wa.me). */
+export function linkWhatsAppWeb(numero: string | null | undefined, texto?: string): string | null {
+  const d = numeroWhatsApp(numero);
+  if (!d) return null;
+  return `https://web.whatsapp.com/send?phone=${d}${texto ? `&text=${encodeURIComponent(texto)}` : ""}`;
 }
 
 export function linkEmail(email: string | null | undefined, assunto?: string | null, corpo?: string): string | null {

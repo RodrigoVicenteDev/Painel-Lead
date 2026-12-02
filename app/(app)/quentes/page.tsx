@@ -4,6 +4,7 @@ import { linkWhatsApp } from "@/lib/leads";
 import { quentes } from "@/lib/queries";
 import TrClick from "../TrClick";
 import { Retorno, StatusBadge } from "../ui";
+import LinkWhatsApp from "../LinkWhatsApp";
 
 export default async function QuentesPage() {
   const rows = await quentes();
@@ -72,9 +73,9 @@ export default async function QuentesPage() {
                     <td className="r num">{l.potencial ? brl(l.potencial) : <span className="muted">—</span>}</td>
                     <td className="nowrap">
                       {wa ? (
-                        <a href={wa} target="_blank" rel="noreferrer" className="in" style={{ fontWeight: 700 }}>
+                        <LinkWhatsApp numero={l.whatsapp} className="in" style={{ fontWeight: 700 }}>
                           {fone(l.whatsapp)}
-                        </a>
+                        </LinkWhatsApp>
                       ) : (
                         <span className="muted">—</span>
                       )}

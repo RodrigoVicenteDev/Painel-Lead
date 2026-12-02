@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { copiar } from "@/lib/copiar";
+import { abrirWhatsApp } from "@/lib/whatsapp";
 import { linkEmail, linkWhatsApp, renderTemplate, type DadosTemplate } from "@/lib/leads";
 import Modal from "../../Modal";
 import { registrarEnvioTemplate } from "../actions";
@@ -181,7 +182,7 @@ function Form({
           Copiar texto
         </button>
         {t?.canal === "whatsapp" && (
-          <button type="button" className="btn" disabled={!wa || pending} onClick={() => concluir(() => window.open(wa!, "_blank"))}>
+          <button type="button" className="btn" disabled={!wa || pending} onClick={() => concluir(() => void abrirWhatsApp(whatsapp, texto))}>
             Abrir no WhatsApp
           </button>
         )}

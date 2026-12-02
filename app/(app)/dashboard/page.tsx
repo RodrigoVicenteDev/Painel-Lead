@@ -4,6 +4,7 @@ import { FUNIL, linkWhatsApp, STATUS_LABEL, TIPO_DOT, TIPO_LABEL } from "@/lib/l
 import { dashboard } from "@/lib/queries";
 import NovoLead from "../leads/NovoLead";
 import { Retorno } from "../ui";
+import LinkWhatsApp from "../LinkWhatsApp";
 
 export default async function DashboardPage() {
   const d = await dashboard();
@@ -99,9 +100,9 @@ export default async function DashboardPage() {
                         <td>{p.motivo}</td>
                         <td className="nowrap">
                           {wa ? (
-                            <a href={wa} target="_blank" rel="noreferrer" className="in" style={{ fontWeight: 700 }}>
+                            <LinkWhatsApp numero={p.whatsapp} className="in" style={{ fontWeight: 700 }}>
                               {fone(p.whatsapp)}
-                            </a>
+                            </LinkWhatsApp>
                           ) : (
                             <span className="muted">—</span>
                           )}

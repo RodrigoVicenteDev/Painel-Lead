@@ -14,6 +14,7 @@ import LembretesLead from "./LembretesLead";
 import RegistrarContato from "./RegistrarContato";
 import UsarTemplate from "./UsarTemplate";
 import VoltarLeads from "../VoltarLeads";
+import LinkWhatsApp from "../../LinkWhatsApp";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -71,9 +72,9 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
             </div>
             <div className="quick-links">
               {wa ? (
-                <a className="wa" href={wa} target="_blank" rel="noreferrer">
+                <LinkWhatsApp numero={l.whatsapp} className="wa">
                   WhatsApp {fone(l.whatsapp)}
-                </a>
+                </LinkWhatsApp>
               ) : (
                 <span className="off">sem WhatsApp</span>
               )}

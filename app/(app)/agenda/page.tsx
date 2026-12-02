@@ -4,6 +4,7 @@ import { linkWhatsApp } from "@/lib/leads";
 import { agenda, type ItemAgenda } from "@/lib/queries";
 import AcoesLembrete from "../AcoesLembrete";
 import NovoLembrete from "../NovoLembrete";
+import LinkWhatsApp from "../LinkWhatsApp";
 
 export default async function AgendaPage() {
   const itens = await agenda();
@@ -77,9 +78,9 @@ function Item({ i, hoje }: { i: ItemAgenda; hoje: string }) {
           {wa && (
             <>
               {" · "}
-              <a href={wa} target="_blank" rel="noreferrer" className="in" style={{ fontWeight: 700 }}>
+              <LinkWhatsApp numero={i.whatsapp} className="in" style={{ fontWeight: 700 }}>
                 WhatsApp {fone(i.whatsapp)}
-              </a>
+              </LinkWhatsApp>
             </>
           )}
           {!wa && i.telefone && ` · ${i.telefone}`}

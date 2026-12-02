@@ -59,7 +59,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
 
       <div className="card" style={{ marginBottom: 16 }}>
         <div className="lead-head">
-          <div style={{ minWidth: 0 }}>
+          <div className="lead-info">
             <h2>{l.nome}</h2>
             <div className="lead-sub">{[l.razaoSocial, l.cnpj && `CNPJ ${l.cnpj}`].filter(Boolean).join(" · ") || "Cadastro básico (sem dados da Receita)"}</div>
             <div className="pill-row" style={{ marginTop: 8 }}>
@@ -92,9 +92,9 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
               )}
             </div>
           </div>
-          <div className="stack" style={{ alignItems: "flex-end", gap: 10 }}>
+          <div className="lead-acoes">
             <EtapaSelect leadId={l.id} status={l.status} />
-            <div className="page-actions" style={{ justifyContent: "flex-end" }}>
+            <div className="page-actions">
               {!fechado && (
                 <UsarTemplate
                   leadId={l.id}

@@ -137,7 +137,9 @@ export function renderTemplate(texto: string, dados: DadosTemplate): string {
   };
   return texto
     .replace(/\{\{\s*(\w+)\s*\}\}/g, (m, k: string) => (k in valores ? valores[k] : m))
-    .replace(/[ \t]+([,.!?])/g, "$1")
+    .replace(/[ \t]+([,.!?;])/g, "$1")
+    // variável vazia entre vírgulas: "Olá, ," -> "Olá," (não mexe em "..." nem "?!")
+    .replace(/([,;])(?:[ \t]*[,;])+/g, "$1")
     .replace(/[ \t]{2,}/g, " ");
 }
 

@@ -1,41 +1,47 @@
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { Pool } from "pg";
 import * as schema from "./schema";
-
-const connectionString = process.env.DATABASE_URL!;
-
-// Supabase exige SSL; localhost nao. Detecta pelo host da string de conexao.
-const isLocal = /@(localhost|127\.0\.0\.1)/.test(connectionString);
+import { ehPoolerSupabase, lerDatabaseUrl } from "./url";
 
 /*
- * Supabase: usar o Session pooler (porta 5432), NÃO o Transaction pooler (6543).
- * Testado em 2026-12-01: postgres.js + Transaction pooler TRAVA quando várias consultas
- * sem parâmetro (ex.: count() sem filtro) ficam na fila da mesma conexão — o dashboard
- * fica pendurado para sempre. No Session pooler e no Postgres local isso não acontece.
+ * Conexão com o banco — histórico das decisões (2026-12-01/02):
  *
- * O Session pooler tem poucas vagas (pool_size ~15 no projeto inteiro). Para não estourar
- * ("EMAXCONNSESSION"): poucas conexões por processo e conexões ociosas fechadas logo.
+ * - Vercel é serverless: instâncias congelam entre acessos e seguram conexões abertas.
+ *   No Session pooler do Supabase (porta 5432, ~15 vagas no projeto) isso esgota as vagas
+ *   ("EMAXCONNSESSION") e as páginas caem. Por isso o app usa o Transaction pooler (6543),
+ *   que aceita centenas de clientes.
+ * - O driver postgres.js TRAVA no Transaction pooler quando várias consultas sem parâmetro
+ *   ficam na fila da mesma conexão. O driver pg (node-postgres) não tem esse problema
+ *   (testado: 1 conexão x 20 consultas, 5 x 100, transações) — por isso usamos pg.
+ * - drizzle-kit continua no Session pooler (5432) para alterar o schema (ver drizzle.config.ts).
  */
-const remoto = !isLocal;
 
-// reutiliza a conexao em dev (hot reload) para nao esgotar o pool
-const globalForDb = globalThis as unknown as { client?: ReturnType<typeof postgres> };
+const cfg = lerDatabaseUrl(process.env.DATABASE_URL!);
+// no pooler do Supabase o app sempre usa o modo Transaction (6543)
+const porta = ehPoolerSupabase(cfg.host) ? 6543 : cfg.port;
 
-const client =
-  globalForDb.client ??
-  postgres(connectionString, {
-    // banco remoto: 3 conexões por processo (Vercel ou dev) bastam — as consultas enfileiram
-    max: remoto ? 3 : 10,
-    // fecha conexões ociosas após 20 s (antes ficavam abertas para sempre, ocupando vagas)
-    idle_timeout: 20,
-    // recicla conexões longas (instâncias serverless podem viver bastante)
-    max_lifetime: 60 * 30,
-    connect_timeout: 15,
-    ssl: remoto ? "require" : false,
-    // poolers do Supabase não suportam prepared statements nomeados
-    prepare: false,
+const globalForDb = globalThis as unknown as { pool?: Pool };
+
+const pool =
+  globalForDb.pool ??
+  new Pool({
+    host: cfg.host,
+    port: porta,
+    user: cfg.user,
+    password: cfg.password,
+    database: cfg.database,
+    // Supabase exige SSL; o certificado do pooler não é de CA pública (mesmo comportamento de sslmode=require)
+    ssl: cfg.local ? false : { rejectUnauthorized: false },
+    max: cfg.local ? 10 : process.env.VERCEL ? 3 : 5,
+    idleTimeoutMillis: 10_000,
+    connectionTimeoutMillis: 15_000,
   });
-if (process.env.NODE_ENV !== "production") globalForDb.client = client;
 
-export const db = drizzle(client, { schema });
+// conexão ociosa derrubada pelo servidor não pode derrubar o processo
+pool.on("error", (err) => console.error("[db] erro em conexão ociosa:", err.message));
+
+// reutiliza o pool em dev (hot reload)
+if (process.env.NODE_ENV !== "production") globalForDb.pool = pool;
+
+export const db = drizzle(pool, { schema });
 export { schema };

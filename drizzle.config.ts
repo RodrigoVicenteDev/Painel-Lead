@@ -1,23 +1,22 @@
 import type { Config } from "drizzle-kit";
 import { config } from "dotenv";
+import { ehPoolerSupabase, lerDatabaseUrl } from "./lib/db/url";
 
-config({ path: ".env.local" });
+config({ path: ".env.local", quiet: true });
 
-/**
- * drizzle-kit (criar/alterar tabelas) usa o modo Session do pooler do Supabase (porta 5432) —
- * se a URL vier com a porta do modo Transaction (6543), troca. Banco remoto exige SSL.
- */
-function urlParaSchema(raw: string): string {
-  if (!raw || /@(localhost|127\.0\.0\.1)/.test(raw)) return raw;
-  const u = new URL(raw);
-  if (u.hostname.endsWith(".pooler.supabase.com") && u.port === "6543") u.port = "5432";
-  if (!u.searchParams.has("sslmode")) u.searchParams.set("sslmode", "require");
-  return u.toString();
-}
+// drizzle-kit (criar/alterar tabelas) usa o modo Session do pooler do Supabase (porta 5432).
+const cfg = lerDatabaseUrl(process.env.DATABASE_URL!);
 
 export default {
   schema: "./lib/db/schema.ts",
   out: "./lib/db/migrations",
   dialect: "postgresql",
-  dbCredentials: { url: urlParaSchema(process.env.DATABASE_URL!) },
+  dbCredentials: {
+    host: cfg.host,
+    port: ehPoolerSupabase(cfg.host) ? 5432 : cfg.port,
+    user: cfg.user,
+    password: cfg.password,
+    database: cfg.database,
+    ssl: cfg.local ? false : { rejectUnauthorized: false },
+  },
 } satisfies Config;

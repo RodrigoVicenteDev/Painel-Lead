@@ -13,6 +13,7 @@ import EditarLead from "./EditarLead";
 import LembretesLead from "./LembretesLead";
 import RegistrarContato from "./RegistrarContato";
 import UsarTemplate from "./UsarTemplate";
+import VoltarLeads from "../VoltarLeads";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -52,9 +53,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
   return (
     <>
       <div style={{ margin: "18px 0 10px" }}>
-        <Link href="/leads" className="btn-ghost">
-          ← Voltar para Leads
-        </Link>
+        <VoltarLeads />
       </div>
 
       <div className="card" style={{ marginBottom: 16 }}>

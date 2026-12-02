@@ -5,6 +5,7 @@ import TrClick from "../TrClick";
 import { Retorno, StatusBadge } from "../ui";
 import Filtros from "./Filtros";
 import Kanban from "./Kanban";
+import LembrarFiltros from "./LembrarFiltros";
 import NovoLead from "./NovoLead";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
@@ -32,9 +33,12 @@ export default async function LeadsPage({ searchParams }: { searchParams: SP }) 
   };
 
   const opcoes = await opcoesFiltro();
+  // estado atual da lista (filtros + modo + página), lembrado para o "Voltar para Leads"
+  const estadoAtual = qs({ view: view === "kanban" ? "kanban" : "", pagina: pagina > 1 ? String(pagina) : "" });
 
   return (
     <>
+      <LembrarFiltros qs={estadoAtual ? `?${estadoAtual}` : ""} />
       <div className="page-head">
         <h2>Leads</h2>
         <div className="page-actions">
